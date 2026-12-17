@@ -12,11 +12,11 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@capacitor/android": "^9.2.0",
-    "@capacitor/cli": "^8.7.1",
-    "@capacitor/core": "^9.2.0",
-    "@capacitor/filesystem": "^9.0.0",
-    "@capacitor/share": "^9.0.2",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/cli": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3",
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/pg": "^8.23.1",
