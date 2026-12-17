@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLIENIX — Client Management System</title>
+  <style>html,body{background:#071934;margin:0;height:100%;}</style>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="icons.css" />
+  <style id="clx-print-dynamic-style"></style>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+<body>
+  <!-- LOGIN VIEW -->
+  <section id="login-view" class="clx-login-stage">
+    <div class="clx-login-showcase">
+      <div class="clx-showcase-inner">
+        <div class="clx-showcase-brand">
+          <div class="clx-hex-logo" aria-hidden="true">
+            <div class="clx-hex-mark"><div class="clx-hex-core"></div></div>
+          </div>
+          <div>
+            <div class="clx-showcase-name">CLIENIX</div>
+            <div class="clx-showcase-sub">Client Management System</div>
+          </div>
+        </div>
+
+        <h1 class="clx-showcase-headline">تنظيم ملفات العملاء والمستندات الضريبية في مساحة عمل سريعة وموحّدة</h1>
+        <p class="clx-showcase-lead">
+          إدارة متكاملة للملفات الرئيسية والفرعية، الأرشفة الإلكترونية، بيانات المنظومة، والتقارير الدورية بواجهة عربية واضحة بدون تعقيد.
+        </p>
+
+        <div class="clx-showcase-list">
+          <div class="clx-showcase-item">
+            <span class="clx-showcase-num" dir="ltr">01</span>
+            <div>
+              <div class="clx-showcase-item-title">أرشفة هيكلية بالملف والفصل</div>
+              <div class="clx-showcase-item-desc">ربط الملفات الفرعية بالملف الرئيسي بنفس الرقم الضريبي مع حفظ تلقائي للمجلدات والمستندات.</div>
+            </div>
+          </div>
+          <div class="clx-showcase-item">
+            <span class="clx-showcase-num" dir="ltr">02</span>
+            <div>
+              <div class="clx-showcase-item-title">حفظ بيانات المنظومة الإلكترونية</div>
+              <div class="clx-showcase-item-desc">إدارة سريعة لبيانات الضرائب العامة والساب والفاتورة الإلكترونية والنسخ السريع عند الحاجة.</div>
+            </div>
+          </div>
+          <div class="clx-showcase-item">
+            <span class="clx-showcase-num" dir="ltr">03</span>
+            <div>
+              <div class="clx-showcase-item-title">تقارير ومتابعة ونسخ احتياطي كامل</div>
+              <div class="clx-showcase-item-desc">توثيق تقارير الضرائب والسجل والغرفة والتأمينات والحصر مع تنبيهات الاستحقاق والنسخ المضغوط.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="clx-showcase-meta">
+          <span>الإصدار <strong dir="ltr" id="login-version-showcase">1.0.3</strong></span>
+          <span>·</span>
+          <span>يعمل محليًا أو عبر شبكة المكتب المشتركة</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="clx-login-pane">
+      <div class="clx-login-topbar">
+        <span class="clx-login-topbar-hint">واجهة المظهر</span>
+        <button type="button" class="clx-theme-toggle" id="login-theme-toggle" title="تبديل الوضع الليلي والنهاري" aria-label="تبديل الوضع الليلي والنهاري">
+          <span class="clx-theme-knob">☀</span>
+        </button>
+      </div>
+
+      <div class="clx-login-card">
+        <div class="clx-brand-lockup">
+          <div class="clx-hex-logo clx-hex-logo-sm clx-mobile-logo" aria-hidden="true">
+            <div class="clx-hex-mark"><div class="clx-hex-core"></div></div>
+          </div>
+          <h2 class="clx-brand-title">تسجيل الدخول</h2>
+          <div class="clx-brand-sub">أدخل اسم المستخدم وكلمة المرور لفتح مساحة العمل · <span dir="ltr">v<span id="login-version">1.0.3</span></span></div>
+        </div>
+
+        <div id="login-error" class="clx-error-banner hidden"></div>
+
+        <form id="login-form" autocomplete="off">
+          <div class="clx-field">
+            <label for="login-username">اسم المستخدم</label>
+            <input id="login-username" class="clx-input" type="text" autocomplete="off" placeholder="أدخل اسم المستخدم..." required />
+          </div>
+
+          <div class="clx-field">
+            <label for="login-password">كلمة المرور</label>
+            <div class="clx-input-wrap">
+              <input id="login-password" class="clx-input" type="password" autocomplete="new-password" placeholder="أدخل كلمة المرور..." required />
+              <button type="button" class="clx-eye-btn" id="toggle-pw-vis" title="إظهار / إخفاء كلمة المرور" aria-label="إظهار أو إخفاء كلمة المرور">
+                <span class="clx-ico"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="clx-check-row">
+            <label class="clx-check-label">
+              <input type="checkbox" id="login-remember" />
+              <span>تذكّر بياناتي على هذا الجهاز</span>
+            </label>
+          </div>
+
+          <button type="submit" class="clx-btn clx-btn-primary clx-btn-full" id="login-submit-btn">تسجيل الدخول</button>
+        </form>
+
+        <div class="clx-login-footer">
+          <button type="button" class="clx-btn clx-btn-secondary" id="open-network-login-btn">إعداد الشبكة والقاعدة</button>
+          <span class="clx-status-line" id="login-backend-badge">SQLite محلي</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <section id="app-shell" class="clx-shell hidden">
+    <header class="clx-header">
+      <div class="clx-header-brand">
+        <div class="clx-hex-logo clx-hex-logo-sm" aria-hidden="true">
+          <div class="clx-hex-mark"><div class="clx-hex-core"></div></div>
+        </div>
+        <span>CLIENIX</span>
+        <span class="clx-version-pill" id="header-version">v1.0.3</span>
+      </div>
+
+      <div class="clx-header-actions">
+        <button type="button" id="update-available-btn" class="clx-update-alert-btn hidden">
+          <span>يتوفر تحديث جديد</span>
+          <span id="update-available-ver"></span>
+        </button>
+
+        <button type="button" class="clx-notif-bell-btn" id="notif-bell-btn" title="نافذة إشعارات التعديلات والملفات المرفوعة" aria-label="إشعارات التعديلات">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+          <span id="notif-badge" class="clx-notif-badge hidden">0</span>
+        </button>
+
+        <button type="button" class="clx-theme-toggle" id="app-theme-toggle" title="الوضع الليلي والنهاري" aria-label="الوضع الليلي والنهاري">
+          <span class="clx-theme-knob">☀</span>
+        </button>
+        <span id="active-user-pill" class="clx-badge clx-badge-cyan"></span>
+      </div>
+    </header>
+
+    <div class="clx-body">
+      <aside class="clx-sidebar" id="clx-sidebar" aria-label="القائمة الجانبية">
+        <button type="button" class="clx-nav-btn active" data-nav="clients">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <span class="clx-nav-label">العملاء النشطين</span>
+        </button>
+        <button type="button" class="clx-nav-btn" data-nav="archive">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span>
+          <span class="clx-nav-label">قائمة الحفظ (الأرشيف)</span>
+        </button>
+        <button type="button" class="clx-nav-btn" id="nav-import-clients-btn">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg></span>
+          <span class="clx-nav-label">استيراد عملاء</span>
+        </button>
+        <button type="button" class="clx-nav-btn" data-nav="search">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+          <span class="clx-nav-label">بحث المستندات</span>
+        </button>
+        <button type="button" class="clx-nav-btn" data-nav="reminders">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+          <span class="clx-nav-label">التنبيهات والمواعيد</span>
+        </button>
+        <button type="button" class="clx-nav-btn" data-nav="trash" id="nav-trash-btn">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></span>
+          <span class="clx-nav-label">سلة المهملات</span>
+        </button>
+        <button type="button" class="clx-nav-btn" data-nav="users" id="nav-users-btn">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg></span>
+          <span class="clx-nav-label">المستخدمين والصلاحيات</span>
+        </button>
+        <button type="button" class="clx-nav-btn" data-nav="audit" id="nav-audit-btn">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+          <span class="clx-nav-label">سجل النشاط</span>
+        </button>
+        <div class="clx-sidebar-spacer"></div>
+        <button type="button" class="clx-nav-btn" id="nav-settings-btn">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span class="clx-nav-label">الإعدادات</span>
+        </button>
+        <button type="button" class="clx-nav-btn clx-nav-btn-danger" id="logout-btn">
+          <span class="clx-ico"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
+          <span class="clx-nav-label">تسجيل الخروج</span>
+        </button>
+      </aside>
+
+      <main class="clx-main" id="workspace-main"></main>
+    </div>
+  </section>
+
+  <aside id="clx-notif-drawer" class="clx-notif-drawer hidden" aria-label="نافذة التعديلات والإشعارات">
+    <div class="clx-notif-drawer-head">
+      <div>
+        <div class="clx-notif-drawer-title">إشعارات التعديلات والملفات</div>
+        <div class="clx-notif-drawer-sub">تظهر تلقائيًا لجميع المستخدمين النشطين</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="clx-btn clx-btn-secondary" id="notif-clear-btn" style="padding:5px 10px;font-size:12px;">مسح</button>
+        <button type="button" class="clx-btn clx-btn-secondary" id="notif-close-btn" style="padding:5px 10px;font-size:12px;">✕</button>
+      </div>
+    </div>
+    <div id="clx-notif-list" class="clx-notif-list">
+      <div class="clx-notif-empty">لا توجد إشعارات جديدة حتى الآن.</div>
+    </div>
+  </aside>
+  <div id="clx-live-notif-stack" class="clx-live-notif-stack" aria-live="polite"></div>
+
+  <div id="clx-pdf-export-sheet" class="clx-pdf-export-sheet"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="clx-toast hidden"></div>
+
+  <script src="viewer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
