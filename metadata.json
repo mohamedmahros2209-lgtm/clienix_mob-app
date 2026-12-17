@@ -1,0 +1,6 @@
+{
+  "name": "CLIENIX Mobile",
+  "description": "نافذة عرض ومشاركة ملفات ومستندات العملاء لنظام CLIENIX عبر الجوال (Android و iOS) متصلة بقاعدة بيانات PostgreSQL وعبر Radmin VPN.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
