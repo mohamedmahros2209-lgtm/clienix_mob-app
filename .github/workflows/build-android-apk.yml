@@ -1,1 +1,78 @@
+name: Build CLIENIX Android APK
 
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+
+      - name: Run unit tests and TypeScript check
+        run: |
+          npx --yes tsx --test src/lib/clienix-core.test.ts src/server/crypto.test.ts
+          npm run lint
+
+      - name: Build web bundle and sync Capacitor Android
+        run: |
+          npm run build
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          chmod +x android/gradlew
+
+      - name: Build single Android APK (CLIENIX-Mobile.apk)
+        run: |
+          cd android
+          ./gradlew assembleDebug --no-daemon
+          cd ..
+          mkdir -p release_artifacts
+          cp android/app/build/outputs/apk/debug/app-debug.apk release_artifacts/CLIENIX-Mobile.apk
+          ls -lh release_artifacts/CLIENIX-Mobile.apk
+
+      - name: Upload Single APK Artifact (CLIENIX-Mobile.apk ONLY)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CLIENIX_Mobile_APK
+          path: release_artifacts/CLIENIX-Mobile.apk
+
+      - name: Publish GitHub Release on Version Tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release_artifacts/CLIENIX-Mobile.apk
+          generate_release_notes: true
