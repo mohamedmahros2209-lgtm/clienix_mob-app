@@ -40,7 +40,7 @@ export function normalizeServerUrl(raw: string): string {
   try {
     parsed = new URL(withScheme);
   } catch {
-    throw new Error('صيغة عنوان الخادم غير صحيحة. مثال: http://26.x.x.x:3000');
+    throw new Error('صيغة عنوان الخادم غير صحيحة. مثال: http://100.x.x.x:3000');
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error('يجب أن يبدأ العنوان بـ http:// أو https://');
@@ -100,10 +100,10 @@ export async function testServerBridgeUrlApi(rawUrl: string): Promise<{
 }> {
   const baseUrl = normalizeServerUrl(rawUrl);
   if (!baseUrl) {
-    throw new Error('أدخل عنوان خادم المكتب على Radmin VPN أولاً.');
+    throw new Error('أدخل عنوان خادم المكتب على Tailscale أولاً.');
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
+  const timer = setTimeout(() => controller.abort(), 10000);
   try {
     const res = await fetch(`${baseUrl}/api/health`, { signal: controller.signal });
     const data = await res.json().catch(() => null);
@@ -122,12 +122,12 @@ export async function testServerBridgeUrlApi(rawUrl: string): Promise<{
     };
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error('انتهت مهلة الاتصال. تأكد من تشغيل Radmin VPN وفتح المنفذ 3000 على السيرفر.');
+      throw new Error('انتهت مهلة الاتصال. تأكد من تشغيل Tailscale على الجهازين وفتح المنفذ 3000 في جدار الحماية.');
     }
     throw new Error(
       err instanceof Error
         ? err.message
-        : 'تعذر الوصول إلى خادم المكتب. تأكد من عنوان Radmin VPN.'
+        : 'تعذر الوصول إلى خادم المكتب. تأكد من تشغيل Tailscale و start-office-server.bat.'
     );
   } finally {
     clearTimeout(timer);
@@ -156,6 +156,9 @@ export async function testPgConnectionApi(cfg: PgConnectionPayload): Promise<{
   clientsCount?: number;
   archiveReadable?: boolean;
 }> {
+  if (isNativeApp() && !getServerBaseUrl()) {
+    throw new Error('أدخل رابط خادم المكتب عبر Tailscale بالأعلى واضغط «اختبار وحفظ الرابط» أولاً.');
+  }
   const headers = new Headers({ 'Content-Type': 'application/json' });
   if (authToken) headers.set('Authorization', `Bearer ${authToken}`);
   const res = await fetch(apiUrl('/api/connection/test'), {
@@ -171,6 +174,9 @@ export async function configureConnectionApi(cfg: PgConnectionPayload): Promise<
   status: ConnectionStatus;
   message?: string;
 }> {
+  if (isNativeApp() && !getServerBaseUrl()) {
+    throw new Error('أدخل رابط خادم المكتب عبر Tailscale بالأعلى واضغط «اختبار وحفظ الرابط» أولاً.');
+  }
   return apiFetch('/api/connection/configure', {
     method: 'POST',
     body: JSON.stringify(cfg),

@@ -57,7 +57,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             نافذة عرض ومشاركة ملفات العملاء من الموبايل مباشرة
           </h1>
           <p className="text-sm text-slate-300 leading-relaxed">
-            اتصال مباشر وآمن بنفس قاعدة بيانات نسخة المكتب عبر Radmin VPN — استعراض بيانات العملاء، المجلدات، المنظومة الإلكترونية، والتقارير مع فتح المستندات وتنزيلها ومشاركتها عبر واتساب بدون أي تعديل أو رفع من الهاتف.
+            اتصال مباشر وآمن بنفس قاعدة بيانات نسخة المكتب عبر Tailscale VPN — استعراض بيانات العملاء، المجلدات، المنظومة الإلكترونية، والتقارير مع فتح المستندات وتنزيلها ومشاركتها عبر واتساب بدون أي تعديل أو رفع من الهاتف.
           </p>
 
           <div className="border-t border-sky-200/15 divide-y divide-sky-200/15">
@@ -93,7 +93,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
           <div className="text-xs text-sky-200/80 flex items-center gap-2.5">
             <span>Android &amp; iOS PWA</span>
             <span aria-hidden="true">·</span>
-            <span>PostgreSQL 17 / 18 via Radmin VPN</span>
+            <span>PostgreSQL 17 / 18 via Tailscale</span>
           </div>
         </div>
       </section>
@@ -195,7 +195,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
           {isNativeApp() && !getServerBaseUrl() && (
             <div className="mt-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3 text-xs font-semibold text-amber-800 dark:text-amber-200 space-y-1.5">
-              <div>لتسجيل الدخول من تطبيق الموبايل، أدخل أولاً عنوان خادم المكتب عبر Radmin VPN.</div>
+              <div>لتسجيل الدخول من تطبيق الموبايل، أدخل أولاً عنوان خادم المكتب عبر Tailscale.</div>
               <button
                 type="button"
                 onClick={onOpenConnectionModal}
@@ -231,7 +231,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               className="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#16305c] border border-slate-200 dark:border-sky-800/60 text-xs font-semibold text-[#071934] dark:text-white inline-flex items-center gap-2 hover:border-sky-500 cursor-pointer"
             >
               <Database className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
-              <span>إعداد السيرفر (Radmin VPN)</span>
+              <span>إعداد السيرفر (Tailscale)</span>
             </button>
 
             <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">

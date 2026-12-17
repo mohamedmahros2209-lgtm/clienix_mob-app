@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import {
   hashPasswordPbkdf2,
+  resolveArchiveCandidatePaths,
   resolveArchiveFilePath,
   signSessionToken,
   verifyClienixPassword,
@@ -45,9 +46,22 @@ test('resolveArchiveFilePath blocks path traversal and confines paths inside arc
   const ok2 = resolveArchiveFilePath('C:\\CLIENIX\\Data\\Archive\\571\\tax.pdf', archiveDir, dataDir);
   assert.equal(ok2, path.resolve('/srv/clienix/Archive/571/tax.pdf'));
 
+  // Parent shared folder provided as archiveDir without trailing /Archive
+  const parentShared = path.resolve('/srv/clienix_shared');
+  const okParent = resolveArchiveCandidatePaths('Archive\\571\\tax.pdf', parentShared, '');
+  assert.ok(okParent.includes(path.resolve('/srv/clienix_shared/Archive/571/tax.pdf')));
+  assert.ok(okParent.includes(path.resolve('/srv/clienix_shared/571/tax.pdf')));
+
+  // UNC shared folder path from another PC re-rooted inside configured archiveDir
+  const okUnc = resolveArchiveCandidatePaths('\\\\OFFICE-PC\\SharedDocs\\571\\tax.pdf', parentShared, '');
+  assert.ok(okUnc.includes(path.resolve('/srv/clienix_shared/571/tax.pdf')));
+
   const bad1 = resolveArchiveFilePath('../../etc/passwd', archiveDir, dataDir);
   assert.equal(bad1, null);
 
   const bad2 = resolveArchiveFilePath('C:\\Windows\\System32\\cmd.exe', archiveDir, dataDir);
   assert.equal(bad2, null);
+
+  const badUnc = resolveArchiveCandidatePaths('\\\\OFFICE-PC\\Share\\..\\..\\Windows\\System32\\cmd.exe', parentShared, '');
+  assert.deepEqual(badUnc, []);
 });

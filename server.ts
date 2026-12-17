@@ -109,6 +109,7 @@ async function startServer() {
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.setHeader('Access-Control-Expose-Headers', 'X-Doc-Filename, X-Doc-Kind, Content-Disposition');
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
     }
     if (req.method === 'OPTIONS') {
       res.status(204).end();
@@ -123,7 +124,7 @@ async function startServer() {
     res.json({ ok: true, status });
   });
 
-  // Test PostgreSQL (Radmin VPN) connection
+  // Test PostgreSQL (Tailscale / Office) connection
   app.post('/api/connection/test', async (req, res) => {
     try {
       const authed = await resolveAuthedUser(req);
@@ -146,7 +147,7 @@ async function startServer() {
     }
   });
 
-  // Apply runtime connection (PostgreSQL over Radmin VPN or Demo mode)
+  // Apply runtime connection (PostgreSQL over Tailscale / Office or Demo mode)
   app.post('/api/connection/configure', async (req, res) => {
     try {
       const authed = await resolveAuthedUser(req);

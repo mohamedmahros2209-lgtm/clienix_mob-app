@@ -25,6 +25,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
 }) => {
   const nativeMode = isNativeApp();
   const [serverUrl, setServerUrl] = useState(() => getServerBaseUrl());
+  const [savedBridgeUrl, setSavedBridgeUrl] = useState(() => getServerBaseUrl());
   const [urlBusy, setUrlBusy] = useState(false);
   const [urlFeedback, setUrlFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -42,6 +43,8 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const pgFormEnabled = canEditConfig && (!nativeMode || Boolean(savedBridgeUrl));
+
   const handleTestAndSaveServerUrl = async () => {
     setUrlBusy(true);
     setUrlFeedback(null);
@@ -49,6 +52,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
       const res = await testServerBridgeUrlApi(serverUrl);
       setServerBaseUrl(res.baseUrl);
       setServerUrl(res.baseUrl);
+      setSavedBridgeUrl(res.baseUrl);
       setUrlFeedback({ ok: true, text: res.message });
       if (res.status) {
         onUpdated(res.status);
@@ -66,7 +70,8 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
   const handleClearServerUrl = () => {
     setServerBaseUrl('');
     setServerUrl('');
-    setUrlFeedback({ ok: true, text: 'تمت العودة للعنوان الافتراضي.' });
+    setSavedBridgeUrl('');
+    setUrlFeedback({ ok: true, text: 'تم مسح الرابط المحفوظ.' });
   };
 
   const buildPayload = () => ({
@@ -154,7 +159,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
           <div className="flex items-center gap-2.5">
             <Database className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" />
             <h2 id="conn-modal-title" className="text-base sm:text-lg font-bold text-[#071934] dark:text-white">
-              إعداد الاتصال بقاعدة البيانات (Radmin VPN)
+              إعداد الاتصال بقاعدة البيانات (Tailscale VPN)
             </h2>
           </div>
           <button
@@ -172,7 +177,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="office-server-url" className="text-xs font-bold text-[#071934] dark:text-white flex items-center gap-1.5">
               <Globe className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
-              <span>رابط خادم المكتب عبر Radmin VPN {nativeMode ? '(مطلوب للتطبيق)' : '(اختياري للتطبيق المثبت)'}</span>
+              <span>رابط خادم المكتب عبر Tailscale {nativeMode ? '(مطلوب أولاً)' : '(اختياري للتطبيق المثبت)'}</span>
             </label>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -182,7 +187,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
               dir="ltr"
               value={serverUrl}
               onChange={(e) => setServerUrl(e.target.value)}
-              placeholder="http://26.x.x.x:3000"
+              placeholder="http://100.x.x.x:3000"
               disabled={urlBusy}
               className="flex-1 min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#0d1f3d] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500"
             />
@@ -220,15 +225,21 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
         <div className="mb-4 rounded-xl bg-sky-50 dark:bg-[#11274a] border border-sky-200/80 dark:border-sky-800/60 p-3.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200 space-y-1.5">
           <div className="flex items-center gap-1.5 font-bold text-[#0b2247] dark:text-sky-300">
             <Server className="w-4 h-4 shrink-0" />
-            <span>طريقة التشغيل من تطبيق الموبايل (.apk) عبر Radmin VPN:</span>
+            <span>خطوات الربط عبر Tailscale من تطبيق الموبايل:</span>
           </div>
           <p>
-            1. شغّل الخادم على جهاز المكتب (ملف <span dir="ltr" className="font-mono-num font-semibold">start-office-server.bat</span>) ليقرأ من PostgreSQL ومجلد <span dir="ltr" className="font-mono-num font-semibold">Archive</span>.
+            1. شغّل Tailscale على جهاز المكتب ثم افتح <span dir="ltr" className="font-mono-num font-semibold">start-office-server.bat</span> ليظهر لك رابط السيرفر.
           </p>
           <p>
-            2. شغّل تطبيق Radmin VPN على الهاتف وأدخل رابط السيرفر بالأعلى مثل <span dir="ltr" className="font-mono-num font-semibold">http://26.x.x.x:3000</span> ثم اضغط اختبار وحفظ.
+            2. شغّل تطبيق Tailscale على الهاتف وأدخل رابط المكتب بالأعلى مثل <span dir="ltr" className="font-mono-num font-semibold">http://100.x.x.x:3000</span> ثم اضغط اختبار وحفظ.
           </p>
         </div>
+
+        {nativeMode && !savedBridgeUrl && (
+          <div className="mb-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3 text-xs font-semibold text-amber-800 dark:text-amber-200">
+            أدخل رابط خادم المكتب (<span dir="ltr" className="font-mono-num">http://100.x.x.x:3000</span>) واضغط «اختبار وحفظ الرابط» أولاً قبل إعداد أو فحص قاعدة PostgreSQL.
+          </div>
+        )}
 
         {!canEditConfig && (
           <div className="mb-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3 text-xs font-semibold text-amber-800 dark:text-amber-200">
@@ -240,7 +251,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="pg-host" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                عنوان السيرفر (Radmin VPN IP)
+                عنوان قاعدة البيانات (غالباً 127.0.0.1 أو Tailscale IP)
               </label>
               <input
                 id="pg-host"
@@ -248,9 +259,9 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
                 dir="ltr"
                 value={host}
                 onChange={(e) => setHost(e.target.value)}
-                placeholder="26.x.x.x أو 127.0.0.1"
-                disabled={!canEditConfig || busy}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500"
+                placeholder="127.0.0.1 أو 100.x.x.x"
+                disabled={!pgFormEnabled || busy}
+                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500 disabled:opacity-50"
               />
             </div>
 
@@ -264,8 +275,8 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
                 dir="ltr"
                 value={port}
                 onChange={(e) => setPort(e.target.value)}
-                disabled={!canEditConfig || busy}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500"
+                disabled={!pgFormEnabled || busy}
+                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500 disabled:opacity-50"
               />
             </div>
 
@@ -279,8 +290,8 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
                 dir="ltr"
                 value={database}
                 onChange={(e) => setDatabase(e.target.value)}
-                disabled={!canEditConfig || busy}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500"
+                disabled={!pgFormEnabled || busy}
+                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500 disabled:opacity-50"
               />
             </div>
 
@@ -294,8 +305,8 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
                 dir="ltr"
                 value={user}
                 onChange={(e) => setUser(e.target.value)}
-                disabled={!canEditConfig || busy}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500"
+                disabled={!pgFormEnabled || busy}
+                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500 disabled:opacity-50"
               />
             </div>
 
@@ -310,8 +321,8 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                disabled={!canEditConfig || busy}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white focus:outline-none focus:border-sky-500"
+                disabled={!pgFormEnabled || busy}
+                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white focus:outline-none focus:border-sky-500 disabled:opacity-50"
               />
             </div>
 
@@ -324,8 +335,8 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
                 dir="ltr"
                 value={sslmode}
                 onChange={(e) => setSslmode(e.target.value)}
-                disabled={!canEditConfig || busy}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white focus:outline-none focus:border-sky-500"
+                disabled={!pgFormEnabled || busy}
+                className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white focus:outline-none focus:border-sky-500 disabled:opacity-50"
               >
                 <option value="prefer">prefer</option>
                 <option value="require">require</option>
@@ -336,7 +347,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
 
           <div>
             <label htmlFor="pg-archive" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-              مسار مجلد الأرشيف على السيرفر (اختياري لفتح وتنزيل المستندات)
+              مسار مجلد الأرشيف أو المجلد المشترك (Archive / Shared Folder) على السيرفر
             </label>
             <input
               id="pg-archive"
@@ -344,9 +355,9 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
               dir="ltr"
               value={archiveDir}
               onChange={(e) => setArchiveDir(e.target.value)}
-              placeholder="C:\CLIENIX\Archive"
-              disabled={!canEditConfig || busy}
-              className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500"
+              placeholder="C:\CLIENIX\Archive أو \\SERVER\SharedFolder"
+              disabled={!pgFormEnabled || busy}
+              className="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#102548] border border-slate-300 dark:border-sky-800/70 text-sm text-[#071934] dark:text-white font-mono-num focus:outline-none focus:border-sky-500 disabled:opacity-50"
             />
           </div>
 
@@ -364,7 +375,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-sky-900/40">
-            {status.mode === 'postgres' && !status.envConfigured && canEditConfig ? (
+            {status.mode === 'postgres' && !status.envConfigured && pgFormEnabled ? (
               <button
                 type="button"
                 onClick={() => void handleSwitchDemo()}
@@ -381,14 +392,14 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
               <button
                 type="button"
                 onClick={() => void handleTest()}
-                disabled={!canEditConfig || busy}
+                disabled={!pgFormEnabled || busy}
                 className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#16305c] border border-slate-300 dark:border-sky-800 text-xs sm:text-sm font-semibold text-[#071934] dark:text-white hover:bg-slate-200 dark:hover:bg-sky-900/60 disabled:opacity-50 cursor-pointer"
               >
                 {busy ? 'جاري الاختبار...' : 'اختبار الاتصال'}
               </button>
               <button
                 type="submit"
-                disabled={!canEditConfig || busy}
+                disabled={!pgFormEnabled || busy}
                 className="min-h-[44px] px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold disabled:opacity-50 cursor-pointer"
               >
                 حفظ والربط

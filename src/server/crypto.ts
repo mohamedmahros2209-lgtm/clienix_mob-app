@@ -105,60 +105,124 @@ export function verifySessionToken(token: string): SessionPayload | null {
   }
 }
 
+function isWindowsLikePath(p: string): boolean {
+  return process.platform === 'win32' || /^[a-zA-Z]:[\\/]/.test(p) || p.startsWith('\\\\') || p.startsWith('//');
+}
+
+function normalizePathForCompare(p: string): string {
+  const normalized = path.normalize(p).replace(/[\\/]+$/, '');
+  return isWindowsLikePath(p) ? normalized.toLowerCase() : normalized;
+}
+
+function isInsideRoot(candidate: string, root: string): boolean {
+  const c = normalizePathForCompare(candidate);
+  const r = normalizePathForCompare(root);
+  if (!r) return false;
+  const sep = isWindowsLikePath(root) ? (c.includes('\\') ? '\\' : '/') : path.sep;
+  const normRoot = r.endsWith('\\') || r.endsWith('/') ? r : `${r}${sep}`;
+  const cSlash = c.replace(/\\/g, '/');
+  const rSlash = normRoot.replace(/\\/g, '/');
+  return cSlash.startsWith(rSlash);
+}
+
+export function resolveArchiveCandidatePaths(
+  rawFilePath: string,
+  archiveDir: string,
+  dataDir?: string
+): string[] {
+  if (!rawFilePath || !archiveDir) return [];
+
+  const normalizedRel = rawFilePath.replace(/\\/g, '/').trim();
+  if (!normalizedRel) return [];
+
+  const resolvedArchive = path.resolve(archiveDir);
+  const resolvedData = dataDir ? path.resolve(dataDir) : null;
+  const nestedArchive =
+    path.basename(resolvedArchive).toLowerCase() === 'archive'
+      ? null
+      : path.resolve(resolvedArchive, 'Archive');
+
+  const candidates: string[] = [];
+  const pushIfSafe = (candidate: string, allowedRoot: string) => {
+    if (isInsideRoot(candidate, allowedRoot) && !candidates.includes(candidate)) {
+      candidates.push(candidate);
+    }
+  };
+
+  // Detect Windows absolute path (e.g. C:\CLIENIX\Archive\... or \\SERVER\Share\...) or POSIX absolute path
+  const isWinDriveAbs = /^[a-zA-Z]:[\\/]/.test(rawFilePath);
+  const isUncAbs = rawFilePath.startsWith('\\\\') || normalizedRel.startsWith('//');
+  const isPosixAbs = !isUncAbs && normalizedRel.startsWith('/');
+
+  if (isWinDriveAbs || isUncAbs || isPosixAbs) {
+    // 1. Direct path if it already lives inside configured archiveDir or dataDir
+    const direct = path.resolve(rawFilePath);
+    pushIfSafe(direct, resolvedArchive);
+    if (resolvedData) pushIfSafe(direct, resolvedData);
+
+    // 2. Re-root ".../Archive/<subpath>" cleanly inside resolvedArchive (and nestedArchive if parent was given)
+    const marker = '/archive/';
+    const lower = normalizedRel.toLowerCase();
+    const idx = lower.lastIndexOf(marker);
+    if (idx !== -1) {
+      const subParts = normalizedRel.slice(idx + marker.length).split('/').filter(Boolean);
+      if (subParts.length > 0 && !subParts.includes('..')) {
+        pushIfSafe(path.resolve(resolvedArchive, ...subParts), resolvedArchive);
+        if (nestedArchive) {
+          pushIfSafe(path.resolve(nestedArchive, ...subParts), resolvedArchive);
+        }
+      }
+    }
+
+    // 3. UNC share path from another PC (e.g. \\SERVER\ShareName\Client\...) -> strip //server/share and re-root inside resolvedArchive
+    if (isUncAbs) {
+      const uncParts = normalizedRel.replace(/^\/+/, '').split('/').filter(Boolean);
+      if (uncParts.length >= 3 && !uncParts.includes('..')) {
+        const afterShare = uncParts.slice(2);
+        pushIfSafe(path.resolve(resolvedArchive, ...afterShare), resolvedArchive);
+        if (afterShare[0].toLowerCase() === 'archive' && afterShare.length > 1) {
+          pushIfSafe(path.resolve(resolvedArchive, ...afterShare.slice(1)), resolvedArchive);
+        }
+        if (nestedArchive) {
+          pushIfSafe(path.resolve(nestedArchive, ...afterShare), resolvedArchive);
+        }
+      }
+    }
+
+    return candidates;
+  }
+
+  // Relative path: may be "Archive/client/..." or "client/..."
+  const segments = normalizedRel.split('/').filter((s) => s.length > 0 && s !== '.');
+  if (segments.length === 0 || segments.includes('..')) return [];
+
+  if (resolvedData) {
+    pushIfSafe(path.resolve(resolvedData, ...segments), resolvedData);
+  }
+
+  if (segments[0].toLowerCase() === 'archive') {
+    const withoutArchive = segments.slice(1);
+    if (withoutArchive.length > 0) {
+      // Standard case: CLIENIX_ARCHIVE_DIR points to ...\Archive
+      pushIfSafe(path.resolve(resolvedArchive, ...withoutArchive), resolvedArchive);
+    }
+    // Parent folder case: user entered parent shared folder (without \Archive) into CLIENIX_ARCHIVE_DIR
+    pushIfSafe(path.resolve(resolvedArchive, ...segments), resolvedArchive);
+  } else {
+    pushIfSafe(path.resolve(resolvedArchive, ...segments), resolvedArchive);
+    if (nestedArchive) {
+      pushIfSafe(path.resolve(nestedArchive, ...segments), resolvedArchive);
+    }
+  }
+
+  return candidates;
+}
+
 export function resolveArchiveFilePath(
   rawFilePath: string,
   archiveDir: string,
   dataDir?: string
 ): string | null {
-  if (!rawFilePath || !archiveDir) return null;
-
-  const normalizedRel = rawFilePath.replace(/\\/g, '/').trim();
-  const resolvedArchive = path.resolve(archiveDir);
-  const resolvedData = dataDir ? path.resolve(dataDir) : null;
-
-  const isInside = (candidate: string, root: string): boolean => {
-    const normRoot = root.endsWith(path.sep) ? root : root + path.sep;
-    return candidate.startsWith(normRoot);
-  };
-
-  // Detect Windows absolute path (e.g. C:\CLIENIX\Archive\...) or POSIX absolute path
-  const isWinAbs = /^[a-zA-Z]:[\\/]/.test(rawFilePath) || rawFilePath.startsWith('\\\\');
-  const isPosixAbs = normalizedRel.startsWith('/');
-
-  if (isWinAbs || isPosixAbs) {
-    // Check direct containment first (same OS / same root)
-    const direct = path.resolve(rawFilePath);
-    if (isInside(direct, resolvedArchive) || (resolvedData && isInside(direct, resolvedData))) {
-      return direct;
-    }
-    // If stored as an absolute desktop path containing /Archive/, re-root safely inside resolvedArchive
-    const marker = '/archive/';
-    const lower = normalizedRel.toLowerCase();
-    const idx = lower.lastIndexOf(marker);
-    if (idx !== -1) {
-      const sub = normalizedRel.slice(idx + marker.length);
-      const candidate = path.resolve(resolvedArchive, ...sub.split('/').filter(Boolean));
-      if (isInside(candidate, resolvedArchive)) return candidate;
-    }
-    return null;
-  }
-
-  // Relative path: may be "Archive/client/..." or "client/..."
-  const segments = normalizedRel.split('/').filter((s) => s.length > 0 && s !== '.');
-  if (segments.length === 0) return null;
-
-  if (resolvedData) {
-    const candidateData = path.resolve(resolvedData, ...segments);
-    if (isInside(candidateData, resolvedData)) {
-      return candidateData;
-    }
-  }
-
-  const withoutLeadingArchive =
-    segments[0].toLowerCase() === 'archive' ? segments.slice(1) : segments;
-  if (withoutLeadingArchive.length === 0) return null;
-
-  const candidateArchive = path.resolve(resolvedArchive, ...withoutLeadingArchive);
-  if (!isInside(candidateArchive, resolvedArchive)) return null;
-  return candidateArchive;
+  const candidates = resolveArchiveCandidatePaths(rawFilePath, archiveDir, dataDir);
+  return candidates.length > 0 ? candidates[0] : null;
 }

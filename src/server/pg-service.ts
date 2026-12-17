@@ -20,7 +20,10 @@ import {
   maskClientRecord,
   normalizeArabicSearch,
 } from '../lib/clienix-core.ts';
-import { resolveArchiveFilePath, verifyClienixPassword } from './crypto.ts';
+import {
+  resolveArchiveCandidatePaths,
+  verifyClienixPassword,
+} from './crypto.ts';
 
 export interface PgRuntimeConfig {
   host: string;
@@ -33,9 +36,15 @@ export interface PgRuntimeConfig {
   dataDir: string;
 }
 
+const RUNTIME_CONFIG_FILE = path.resolve(process.cwd(), '.clienix-runtime.json');
+
 let activeConfig: PgRuntimeConfig | null = null;
 let activePool: Pool | null = null;
 let lastPgError = '';
+
+function cleanDirInput(raw?: string): string {
+  return String(raw || '').trim().replace(/^["']|["']$/g, '').trim();
+}
 
 export function loadPgConfigFromEnv(): PgRuntimeConfig | null {
   const host = (process.env.PGHOST || '').trim();
@@ -47,9 +56,45 @@ export function loadPgConfigFromEnv(): PgRuntimeConfig | null {
     user: (process.env.PGUSER || 'clienix_app').trim(),
     password: process.env.PGPASSWORD || '',
     sslmode: (process.env.PGSSLMODE || 'prefer').trim(),
-    archiveDir: (process.env.CLIENIX_ARCHIVE_DIR || '').trim(),
-    dataDir: (process.env.CLIENIX_DATA_DIR || '').trim(),
+    archiveDir: cleanDirInput(process.env.CLIENIX_ARCHIVE_DIR),
+    dataDir: cleanDirInput(process.env.CLIENIX_DATA_DIR),
   };
+}
+
+async function loadSavedRuntimeConfig(): Promise<PgRuntimeConfig | null> {
+  try {
+    const raw = await fs.readFile(RUNTIME_CONFIG_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<PgRuntimeConfig>;
+    if (!parsed || typeof parsed.host !== 'string' || !parsed.host.trim()) return null;
+    return {
+      host: parsed.host.trim(),
+      port: Number(parsed.port) || 5432,
+      database: String(parsed.database || 'clienix').trim(),
+      user: String(parsed.user || 'clienix_app').trim(),
+      password: String(parsed.password || ''),
+      sslmode: String(parsed.sslmode || 'prefer').trim(),
+      archiveDir: cleanDirInput(parsed.archiveDir),
+      dataDir: cleanDirInput(parsed.dataDir),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function persistRuntimeConfig(cfg: PgRuntimeConfig | null): Promise<void> {
+  if (isEnvPgConfigured()) return;
+  try {
+    if (!cfg) {
+      await fs.unlink(RUNTIME_CONFIG_FILE).catch(() => {});
+      return;
+    }
+    await fs.writeFile(RUNTIME_CONFIG_FILE, JSON.stringify(cfg, null, 2), {
+      encoding: 'utf8',
+      mode: 0o600,
+    });
+  } catch {
+    // non-fatal if filesystem is read-only
+  }
 }
 
 function buildPool(cfg: PgRuntimeConfig): Pool {
@@ -75,9 +120,10 @@ function buildPool(cfg: PgRuntimeConfig): Pool {
 
 export async function initPgFromEnv(): Promise<void> {
   const envCfg = loadPgConfigFromEnv();
-  if (!envCfg) return;
-  activeConfig = envCfg;
-  activePool = buildPool(envCfg);
+  const initialCfg = envCfg ?? (await loadSavedRuntimeConfig());
+  if (!initialCfg) return;
+  activeConfig = initialCfg;
+  activePool = buildPool(initialCfg);
   try {
     await activePool.query('SELECT 1');
     lastPgError = '';
@@ -93,7 +139,12 @@ export async function testPgConnection(cfg: PgRuntimeConfig): Promise<{
   clientsCount?: number;
   archiveReadable?: boolean;
 }> {
-  const testPool = buildPool(cfg);
+  const normalizedCfg: PgRuntimeConfig = {
+    ...cfg,
+    archiveDir: cleanDirInput(cfg.archiveDir),
+    dataDir: cleanDirInput(cfg.dataDir),
+  };
+  const testPool = buildPool(normalizedCfg);
   try {
     const res = await testPool.query<{ cnt: string }>(
       `SELECT COUNT(*)::text AS cnt FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('users','clients','client_files','folders','documents','client_portals','client_reports')`
@@ -109,22 +160,29 @@ export async function testPgConnection(cfg: PgRuntimeConfig): Promise<{
     const cRes = await testPool.query<{ cnt: string }>('SELECT COUNT(*)::text AS cnt FROM clients');
     const clientsCount = Number.parseInt(cRes.rows[0]?.cnt || '0', 10);
 
+    const checkDir = normalizedCfg.archiveDir || (normalizedCfg.dataDir ? path.join(normalizedCfg.dataDir, 'Archive') : '');
     let archiveReadable = false;
-    if (cfg.archiveDir) {
+    if (checkDir) {
       try {
-        const st = await fs.stat(cfg.archiveDir);
+        const st = await fs.stat(checkDir);
         archiveReadable = st.isDirectory();
       } catch {
         archiveReadable = false;
       }
     }
 
+    const archiveNote = !checkDir
+      ? ' — تنبيه: لم تدخل مسار المجلد المشترك/الأرشيف بعد (لن تفتح الملفات بدونه).'
+      : archiveReadable
+      ? ' — المجلد المشترك/الأرشيف جاهز للقراءة.'
+      : ` — تنبيه: السيرفر لا يستطيع الوصول إلى المسار (${checkDir})، تأكد من كتابته كما يظهر على جهاز السيرفر.`;
+
     return {
       ok: true,
       tablesCount,
       clientsCount,
       archiveReadable,
-      message: `تم الاتصال بنجاح بقاعدة (${cfg.database}) — عدد العملاء المسجلين: ${clientsCount}`,
+      message: `تم الاتصال بنجاح بقاعدة (${normalizedCfg.database}) — عدد العملاء: ${clientsCount}${archiveNote}`,
     };
   } catch (err) {
     return {
@@ -141,14 +199,23 @@ export async function applyPgConfig(cfg: PgRuntimeConfig | null): Promise<Connec
     await activePool.end().catch(() => {});
     activePool = null;
   }
-  activeConfig = cfg;
-  lastPgError = '';
+  const normalizedCfg = cfg
+    ? {
+        ...cfg,
+        archiveDir: cleanDirInput(cfg.archiveDir),
+        dataDir: cleanDirInput(cfg.dataDir),
+      }
+    : null;
 
-  if (!cfg) {
+  activeConfig = normalizedCfg;
+  lastPgError = '';
+  await persistRuntimeConfig(normalizedCfg);
+
+  if (!normalizedCfg) {
     return getConnectionStatus();
   }
 
-  activePool = buildPool(cfg);
+  activePool = buildPool(normalizedCfg);
   try {
     await activePool.query('SELECT 1');
     lastPgError = '';
@@ -778,38 +845,64 @@ export async function pgGetDocumentFile(
     }
   }
 
-  const archiveDir = activeConfig?.archiveDir || (activeConfig?.dataDir ? path.join(activeConfig.dataDir, 'Archive') : '');
-  const dataDir = activeConfig?.dataDir || '';
+  const rawArchive = cleanDirInput(activeConfig?.archiveDir);
+  const dataDir = cleanDirInput(activeConfig?.dataDir);
+  const archiveDir = rawArchive || (dataDir ? path.join(dataDir, 'Archive') : '');
   if (!archiveDir) {
     return {
       ok: false,
       status: 503,
-      error: 'مسار مجلد الأرشيف (CLIENIX_ARCHIVE_DIR) غير مضبوط على الخادم لقراءة الملفات.',
+      error: 'مسار مجلد الأرشيف / المجلد المشترك (CLIENIX_ARCHIVE_DIR) غير مضبوط على الخادم لقراءة الملفات.',
     };
   }
 
-  const absPath = resolveArchiveFilePath(row.file_path, archiveDir, dataDir);
-  if (!absPath) {
-    return { ok: false, status: 403, error: 'مسار الملف خارج مجلد الأرشيف المصرّح به.' };
-  }
-
-  try {
-    const buffer = await fs.readFile(absPath);
-    const meta = detectDocType(row.file_path);
-    return {
-      ok: true,
-      filename: extractFileName(row.file_path),
-      mime: meta.mime,
-      kind: meta.kind,
-      buffer,
-    };
-  } catch {
+  const candidates = resolveArchiveCandidatePaths(row.file_path, archiveDir, dataDir);
+  if (candidates.length === 0) {
+    console.warn(`[CLIENIX Archive] Blocked/unmatched path for doc #${docId}: db="${row.file_path}", archiveDir="${archiveDir}"`);
     return {
       ok: false,
-      status: 404,
-      error: 'تعذر العثور على الملف الفعلي على قرص السيرفر.',
+      status: 403,
+      error: 'مسار الملف خارج مجلد الأرشيف المصرّح به — تأكد من مطابقة مسار المجلد المشترك في الإعدادات.',
     };
   }
+
+  let permissionDenied = false;
+  for (const absPath of candidates) {
+    try {
+      const buffer = await fs.readFile(absPath);
+      const meta = detectDocType(row.file_path);
+      return {
+        ok: true,
+        filename: extractFileName(row.file_path),
+        mime: meta.mime,
+        kind: meta.kind,
+        buffer,
+      };
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code === 'EACCES' || code === 'EPERM') {
+        permissionDenied = true;
+      }
+    }
+  }
+
+  console.warn(
+    `[CLIENIX Archive] File missing for doc #${docId}. db_file_path="${row.file_path}", archiveDir="${archiveDir}", dataDir="${dataDir}", tried=${JSON.stringify(candidates)}`
+  );
+
+  if (permissionDenied) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'تم رفض صلاحية قراءة الملف من المجلد المشترك على السيرفر (تأكد من صلاحيات المشاركة).',
+    };
+  }
+
+  return {
+    ok: false,
+    status: 404,
+    error: 'الملف غير موجود على قرص السيرفر في المسار المضبوط — تأكد من مسار المجلد المشترك (Archive / Data) في إعدادات السيرفر أو ملف .env.',
+  };
 }
 
 export async function pgListPortals(clientId: number, user: ClienixUser): Promise<PortalEntry[] | null> {

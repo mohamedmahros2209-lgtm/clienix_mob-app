@@ -38,7 +38,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           الإعدادات والربط مع قاعدة المكتب
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-300 mt-0.5">
-          التحكم في الاتصال عبر Radmin VPN وتثبيت التطبيق على Android و iOS
+          التحكم في الاتصال عبر Tailscale VPN وتثبيت التطبيق على Android و iOS
         </p>
       </div>
 
@@ -91,7 +91,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onClick={onOpenConnectionModal}
             className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
           >
-            إعداد / تعديل اتصال Radmin VPN
+            إعداد / تعديل اتصال Tailscale VPN
           </button>
         </section>
 
